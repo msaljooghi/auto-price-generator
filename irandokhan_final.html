@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<style>
+    /* تعریف فونت پیدا - باید فونت روی سیستم نصب باشد */
+    @font-face {
+        font-family: 'Peyda';
+        src: local('Peyda SemiBold'), local('Peyda-SemiBold'), local('Peyda SemBd'), local('Peyda');
+        font-weight: 600; /* SemiBold معمولاً وزن ۶۰۰ است */
+    }
+    
+    * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+    
+    body {
+        background: radial-gradient(circle at 50% 50%, #9c6c98 0%, #613364 100%);
+        font-family: 'Peyda', 'Tahoma', sans-serif;
+        color: #000;
+        display: flex;
+        justify-content: center;
+        align-items: stretch;
+        min-height: 100vh;
+        padding: 0;
+        margin: 0;
+    }
+
+    .poster-container {
+        width: 960px;
+        background-color: transparent;
+        position: relative;
+        overflow: hidden;
+        border-top: 15px solid #d3d3d3;
+        border-radius: 10px;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+    }
+    
+    /* Top curved accent */
+    .top-curve {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 40px;
+        background-color: #d896d8;
+        border-bottom: 3px solid #fff;
+        border-radius: 0 0 50% 50% / 0 0 100% 100%;
+        z-index: 1;
+    }
+
+    .main-header {
+        text-align: center;
+        margin-top: 40px;
+        position: relative;
+        z-index: 2;
+    }
+
+    .main-title {
+        font-family: 'Peyda', sans-serif; 
+        font-size: 55px;
+        font-weight: 900;
+        color: white;
+        text-shadow: 
+            3px 3px 0 #5a2e58,
+            -1px -1px 0 #5a2e58,
+            1px -1px 0 #5a2e58,
+            -1px 1px 0 #5a2e58,
+            1px 1px 0 #5a2e58,
+            4px 4px 5px rgba(0,0,0,0.5);
+        display: inline-block;
+        letter-spacing: -2px;
+    }
+
+    /* The cigarette illustration top left */
+    .cigarette-icon {
+        position: absolute;
+        top: 60px;
+        left: 50px;
+        width: 100px;
+        height: 20px;
+        background: linear-gradient(90deg, #ffa500 0%, #ffa500 30%, #f9f9f9 30%);
+        border: 1px solid #333;
+        transform: rotate(-35deg);
+        box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+        z-index: 2;
+    }
+    .cigarette-icon::before { /* Filter tip - on the LEFT */
+         content: '';
+         position: absolute;
+         left: 0;
+         top: 0;
+         height: 100%;
+         width: 30px;
+         background-color: #e69138;
+         border-right: 1px solid #999;
+    }
+    .smoke {
+        position: absolute;
+        top: -30px;
+        right: -10px;
+        font-size: 40px;
+        color: rgba(255,255,255,0.4);
+        transform: rotate(35deg);
+    }
+
+    .info-bar {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin: 20px 0;
+        gap: 15px;
+        position: relative;
+        z-index: 2;
+    }
+
+    .price-list-title {
+        background: linear-gradient(to bottom, #f0e6eb, #d8a0c2);
+        padding: 10px 30px;
+        border-radius: 8px;
+        font-size: 28px;
+        font-weight: bold;
+        color: white;
+        text-shadow: 1px 1px 2px #5a2e58, -1px -1px 0 #5a2e58, 1px -1px 0 #5a2e58, -1px 1px 0 #5a2e58, 1px 1px 0 #5a2e58;
+        box-shadow: inset 0 2px 5px rgba(255,255,255,0.8), 0 5px 10px rgba(0,0,0,0.3);
+        border: 2px solid #a3618d;
+    }
+
+    .date-box {
+        display: flex;
+        background: linear-gradient(to bottom, #f3dbba, #d4a26e);
+        border-radius: 8px;
+        box-shadow: inset 0 2px 5px rgba(255,255,255,0.8), 0 5px 10px rgba(0,0,0,0.3);
+        border: 2px solid #b87b47;
+        overflow: hidden;
+    }
+    .date-part {
+        padding: 5px 15px;
+        text-align: center;
+        font-weight: bold;
+        color: white;
+        text-shadow: 1px 1px 0 #8b5a2b, -1px -1px 0 #8b5a2b, 1px -1px 0 #8b5a2b, -1px 1px 0 #8b5a2b;
+        font-size: 16px;
+    }
+    .date-part:first-child {
+        border-left: 1px solid #a67040;
+    }
+    .date-sub {
+        display: block;
+        font-size: 14px;
+        margin-top: 5px;
+    }
+
+    /* Columns Area */
+    .columns-container {
+        display: flex;
+        justify-content: space-between;
+        padding: 0 20px;
+        gap: 10px;
+        position: relative;
+        z-index: 2;
+        flex: 1 1 auto;
+    }
+
+    .column {
+        flex: 1;
+        /* چیدمان ستونی تا جدول بتواند فضای باقیمانده را پر کند و
+           ته ستون‌های کوتاه‌تر سفید و خالی نماند */
+        display: flex;
+        flex-direction: column;
+        background-color: rgba(230, 230, 220, 0.95);
+        border-radius: 10px 10px 0 0;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        overflow: hidden;
+        border: 1px solid #ccc;
+        position: relative;
+    }
+
+    /* Watermark inside columns */
+    .watermark {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) rotate(-90deg);
+        font-size: 80px;
+        color: rgba(0,0,0,0.04);
+        font-weight: bold;
+        white-space: nowrap;
+        pointer-events: none;
+        z-index: 0;
+    }
+
+    .col-header {
+        display: flex;
+        background: linear-gradient(to bottom, #f5e4cd, #dfb48c);
+        border-bottom: 2px solid #c7956a;
+        position: relative;
+        z-index: 1;
+    }
+    .col-header div {
+        padding: 12px 5px;
+        text-align: center;
+        font-weight: 900; 
+        color: #000; 
+        font-size: 20px;
+    }
+    .col-header-name {
+        flex: 2;
+    }
+    .col-header-price {
+        flex: 1;
+        border-right: 2px solid #fff;
+        background: linear-gradient(to bottom, #f0c5c5, #d98a8a);
+    }
+    .col-header-sub {
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        margin-top: 2px;
+        color: #000;
+    }
+
+    .brand-title {
+        text-align: center;
+        font-family: 'Peyda', sans-serif;
+        font-size: 32px;
+        font-weight: 900;
+        color: white;
+        text-shadow: 
+            2px 2px 0 #888,
+            -1px -1px 0 #888,
+            1px -1px 0 #888,
+            -1px 1px 0 #888,
+            1px 1px 0 #888;
+        margin: 15px 0 5px 0;
+        position: relative;
+        z-index: 1;
+        letter-spacing: 2px;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        position: relative;
+        z-index: 1;
+        /* ارتفاع اضافه بین ردیف‌ها پخش می‌شود، پس هر سه ستون تا پایین پر می‌شوند */
+        flex: 1 1 auto;
+    }
+    td {
+        padding: 6px 10px;
+        font-size: 15px;
+        font-weight: bold;
+        color: #333;
+    }
+    td:first-child {
+        text-align: right;
+        width: 70%;
+    }
+    td:last-child {
+        text-align: center;
+        width: 30%;
+        border-right: 1px solid #ccc;
+        background-color: rgba(0,0,0,0.03);
+    }
+
+    tr:nth-child(even) td {
+        background-color: rgba(255,255,255,0.3);
+    }
+
+    .vertical-separator {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 25px;
+        position: relative;
+        z-index: 2;
+    }
+    /* Fixed right-to-left issue in vertical text by using ltr direction specifically for the ID */
+    .vertical-text {
+        transform: rotate(-90deg);
+        white-space: nowrap;
+        color: white;
+        font-size: 14px;
+        letter-spacing: 2px;
+        direction: ltr; /* Keeps @ on the left of the ID */
+    }
+
+    /* Footer */
+    .footer {
+        background-color: rgba(0,0,0,0.3);
+        margin-top: 10px;
+        padding: 10px;
+        text-align: center;
+        color: white;
+        font-weight: bold;
+        font-size: 15px;
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+    }
+    .social-id-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        font-size: 18px;
+        background-color: rgba(255,255,255,0.1);
+        padding: 5px 20px;
+        border-radius: 20px;
+        margin-bottom: 5px;
+        direction: ltr; /* Ensures @ stays on the left */
+    }
+    
+    /* 
+       [CHANGED]: Telegram SVG Icon to be white outline/hollow 
+    */
+    .tg-icon {
+        width: 26px;
+        height: 26px;
+        fill: none;
+        stroke: #fff;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+</style>
+</head>
+<body>
+
+<div class="poster-container">
+    <div class="top-curve"></div>
+    
+    <div class="cigarette-icon">
+        <div class="smoke">〰</div>
+    </div>
+
+    <div class="main-header">
+        <div class="main-title">ایران دخان</div>
+    </div>
+
+    <div class="info-bar">
+        <div class="date-box">
+            <div class="date-part">امروز<span class="date-sub">چهارشنبه</span></div>
+            <div class="date-part">تاریخ<span class="date-sub">۱۴۰۵/۰۵/۰۷</span></div>
+        </div>
+        
+        <div class="price-list-title">
+            لیست قیمت باکسی سیگار
+        </div>
+    </div>
+
+    <div class="columns-container">
+        
+        <!-- Column 1: JTI -->
+        <div class="column">
+            <div class="watermark">ایران دخان</div>
+            <div class="col-header">
+                <div class="col-header-name">نام کالا</div>
+                <div class="col-header-price">قیمت<span class="col-header-sub">(هزار تومان)</span></div>
+            </div>
+            
+            <div class="brand-title">JTI</div>
+            
+            <table>
+                <tr><td>وینستون جور</td><td>۱۰۹۰</td></tr>
+                <tr><td>وینستون الترا</td><td>۱۰۸۰</td></tr>
+                <tr><td>وینستون لایت</td><td>۱۱۰۰</td></tr>
+                <tr><td>وینستون اسلیم جور</td><td>۱۴۷۰</td></tr>
+                <tr><td>وینستون اسلیم الترا</td><td>۱۴۹۰</td></tr>
+                <tr><td>وینستون اسلیم لایت</td><td>۱۴۶۰</td></tr>
+                <tr><td>وینستون استایل جور</td><td>۱۴۵۵</td></tr>
+                <tr><td>وینستون استایل الترا</td><td>۱۴۸۰</td></tr>
+                <tr><td>وینستون استایل لایت</td><td>۱۴۴۰</td></tr>
+                <tr><td>وینستون نانو مشکی جور</td><td>۱۲۲۰</td></tr>
+                <tr><td>وینستون نانو مشکی الترا</td><td>۱۲۶۰</td></tr>
+                <tr><td>وینستون نانو مشکی لایت</td><td>۱۱۹۰</td></tr>
+                <tr><td>وینستون نوا جور</td><td>۱۲۶۰</td></tr>
+                <tr><td>وینستون نوا الترا</td><td>۱۲۹۰</td></tr>
+                <tr><td>وینستون نوا لایت</td><td>۱۲۳۰</td></tr>
+                <tr><td>وینستون نوا سفید</td><td>۱۱۳۰</td></tr>
+                <tr><td>وینستون کامپکت جور</td><td>۱۱۴۵</td></tr>
+                <tr><td>وینستون کامپکت الترا</td><td>۱۱۷۰</td></tr>
+                <tr><td>وینستون کامپکت لایت</td><td>۱۱۳۰</td></tr>
+                <tr><td>وینستون قرمز عقابی</td><td>۱۱۰۰</td></tr>
+                <tr><td>مگنا الترا</td><td>۷۲۰</td></tr>
+            </table>
+        </div>
+
+        <div class="vertical-separator">
+            <div class="vertical-text">@iran_dokhan</div>
+        </div>
+
+        <!-- Column 2: Middle Column -->
+        <div class="column">
+            <div class="watermark">ایران دخان</div>
+            <div class="col-header">
+                <div class="col-header-name">نام کالا</div>
+                <div class="col-header-price">قیمت<span class="col-header-sub">(هزار تومان)</span></div>
+            </div>
+            
+            <div style="height: 52px;"></div>
+            
+            <table>
+                <tr><td>جی وان مشکی</td><td>۷۱۵</td></tr>
+                <tr><td>جی وان نقره ای</td><td>۷۱۵</td></tr>
+                <tr><td>جی وان سفید</td><td>۷۳۰</td></tr>
+                <tr><td>جی وان ضخیم آبی</td><td>۷۸۰</td></tr>
+                <tr><td>جی وان ضخیم نقره ای</td><td>۷۲۰</td></tr>
+                <tr><td>جی وان کامپکت آبی</td><td>۸۲۰</td></tr>
+                <tr><td>جی وان کامپکت نقره ای</td><td>۷۸۰</td></tr>
+                <tr><td>کمل سفید</td><td>۱۲۸۰</td></tr>
+                <tr><td>کمل مشکی</td><td>۱۹۷۰</td></tr>
+                <tr><td>کمل نقره ای</td><td>۷۴۰</td></tr>
+                <tr><td>کمل آبی</td><td>۷۴۰</td></tr>
+                <tr><td>کمل کامپکت آبی</td><td>۱۲۳۰</td></tr>
+                <tr><td>کمل کامپکت نقره ای</td><td>۱۱۳۰</td></tr>
+                <tr><td>کمل سنسو طلایی</td><td>۷۱۰</td></tr>
+                <tr><td>کمل سنسو نقره ای</td><td>۷۱۰</td></tr>
+                <tr><td>اونیکس بلند طلایی</td><td>۶۶۰</td></tr>
+                <tr><td>اونیکس بلند نقره ای</td><td>۷۰۰</td></tr>
+                <tr><td>اونیکس کوتاه طلایی</td><td>۶۳۰</td></tr>
+                <tr><td>اونیکس کوتاه نقره ای</td><td>۶۸۰</td></tr>
+                <tr><td>اونیکس کامپکت طلایی</td><td>۷۳۰</td></tr>
+                <tr><td>اونیکس کامپکت نقره ای</td><td>۷۰۰</td></tr>
+                <tr><td>اونیکس ضخیم طلایی</td><td>۷۰۰</td></tr>
+                <tr><td>اونیکس ضخیم نقره ای</td><td>۷۲۰</td></tr>
+            </table>
+        </div>
+
+        <div class="vertical-separator">
+            <div class="vertical-text">@iran_dokhan</div>
+        </div>
+
+        <!-- Column 3: BAT -->
+        <div class="column">
+            <div class="watermark">ایران دخان</div>
+            <div class="col-header">
+                <div class="col-header-name">نام کالا</div>
+                <div class="col-header-price">قیمت<span class="col-header-sub">(هزار تومان)</span></div>
+            </div>
+            
+            <div class="brand-title">BAT</div>
+            
+            <table>
+                <tr><td>کنت ۴ نقره ای</td><td>۱۳۵۰</td></tr>
+                <tr><td>کنت لایت قرمز</td><td>۱۲۶۰</td></tr>
+                <tr><td>کنت ۸ آبی</td><td>۱۲۵۰</td></tr>
+                <tr><td>کنت اچ دی ۱</td><td>۱۱۲۰</td></tr>
+                <tr><td>کنت اچ دی ۴</td><td>۱۲۵۰</td></tr>
+                <tr><td>کنت اچ دی ۶</td><td>۱۳۲۰</td></tr>
+                <tr><td>کنت اچ دی سوییچ سبز</td><td>---</td></tr>
+                <tr><td>کنت سوییچ ۸</td><td>۱۳۰۰</td></tr>
+                <tr><td>کنت نانو ۱</td><td>۱۱۲۰</td></tr>
+                <tr><td>کنت نانو ۴</td><td>۱۱۵۰</td></tr>
+                <tr><td>کنت نانو کلیک</td><td>۱۱۰۰</td></tr>
+                <tr><td>کنت پاور میکس آروما</td><td>۱۹۰۰</td></tr>
+                <tr><td>کنت پاور میکس فرش</td><td>۱۵۵۰</td></tr>
+                <tr><td>کنت کریستال ۴</td><td>۱۱۱۰</td></tr>
+                <tr><td>کنت کریستال ۶</td><td>۱۱۰۰</td></tr>
+                <tr><td>کنت ویوا ۴</td><td>۱۱۱۰</td></tr>
+                <tr><td>کنت ویوا ۶</td><td>۱۱۱۰</td></tr>
+                <tr><td>مونتانا طلایی</td><td>۷۵۵</td></tr>
+                <tr><td>مونتانا نانو مشکی</td><td>۷۶۰</td></tr>
+                <tr><td>مونتانا دمی آبی</td><td>۷۵۰</td></tr>
+                <tr><td>مونتانا دمی نقره ای</td><td>۷۵۰</td></tr>
+                <tr><td>مونتانا اسلیم طلایی</td><td>۷۸۰</td></tr>
+            </table>
+        </div>
+        
+    </div>
+
+    <div class="footer">
+        <div class="social-id-container">
+            <!-- Outline/Hollow SVG for Telegram -->
+            <svg class="tg-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
+            </svg>
+            <span style="font-family: Arial, sans-serif; font-weight: bold; padding-top:2px;">@iran_dokhan</span>
+        </div>
+        <div>021-00000000 - 0912 000 0000 📞</div>
+    </div>
+
+</div>
+
+</body>
+</html>
