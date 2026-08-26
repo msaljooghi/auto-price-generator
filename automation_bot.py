@@ -29,6 +29,7 @@ from poster import (
     resolve_index,
     save_prices,
 )
+import prices_api
 
 # ================= تنظیمات ربات =================
 BOT_TOKEN = '8826426816:AAF6cS-AJ4FsbAm_rsUWffEb2XpJFVswxNs'
@@ -41,20 +42,46 @@ ITEMS_PER_PAGE = 12  # تعداد کالاها در هر صفحه
 ADMIN_IDS = {878970558, 5529596071}
 
 # --- تنظیمات شبکه ---
-# روی سرورهایی مثل PythonAnywhere دسترسی مستقیم به اینترنت بسته است و همه
-# ترافیک باید از پروکسی رد شود. مقدارهای ممکن:
-#   PROXY = 'http://proxy.server:3128'   پروکسی مشخص (PythonAnywhere)
-#   PROXY = 'env'                        از HTTPS_PROXY/HTTP_PROXY محیط
-#   PROXY = None                         مستقیم، بدون پروکسی
-PROXY = 'http://proxy.server:3128'
+# روی PythonAnywhere دسترسی مستقیم به اینترنت بسته است و همه ترافیک باید از
+# پروکسی رد شود؛ روی یک سرور لینوکسی معمولی (VPS) هیچ پروکسی‌ای لازم نیست و
+# گذاشتنش باعث خطا می‌شود. محیط خودش تشخیص داده می‌شود، پس همین یک فایل روی
+# هر دو جا کار می‌کند و نیازی به نگه‌داشتن دو نسخه موازی نیست.
+#
+# برای تعیین دستی، متغیر محیطی BOT_PROXY را بگذارید:
+#   BOT_PROXY=none                مستقیم، بدون پروکسی (سرور لینوکسی)
+#   BOT_PROXY=env                 از HTTPS_PROXY/HTTP_PROXY محیط
+#   BOT_PROXY=http://host:port    پروکسی مشخص
+PYTHONANYWHERE_PROXY = 'http://proxy.server:3128'
+
+
+def _detect_proxy():
+    """پروکسی مناسب محیط فعلی را برمی‌گرداند (None یعنی اتصال مستقیم)."""
+    override = (os.environ.get('BOT_PROXY') or '').strip()
+    if override:
+        return None if override.lower() in ('none', 'direct', 'off') else override
+
+    # PythonAnywhere این متغیرها را در محیط اجرا می‌گذارد.
+    if os.environ.get('PYTHONANYWHERE_DOMAIN') or os.environ.get('PYTHONANYWHERE_SITE'):
+        return PYTHONANYWHERE_PROXY
+
+    return None
+
+
+PROXY = _detect_proxy()
 
 # پروکسی‌های اشتراکی (مثل PythonAnywhere) گاهی روی برقراری تونل خطای 503
 # می‌دهند. requests به‌صورت پیش‌فرض هیچ تلاش مجددی نمی‌کند و همان اولین 503
-# کل درخواست را می‌کشد. این عددها تلاش مجدد خودکار را فعال می‌کنند.
-# نرخ خرابی مشاهده‌شده حدود ۲/۳ است، پس ۱۰ تلاش احتمال شکست را به ~۲٪ می‌رساند.
-PROXY_RETRIES = 10         # تعداد تلاش مجدد برای هر درخواست
-PROXY_BACKOFF = 0.8        # ضریب فاصله بین تلاش‌ها
-PROXY_BACKOFF_MAX = 5      # سقف فاصله بین تلاش‌ها (ثانیه)
+# کل درخواست را می‌کشد. نرخ خرابی مشاهده‌شده حدود ۲/۳ بود، پس ۱۰ تلاش احتمال
+# شکست را به ~۲٪ می‌رساند. روی اتصال مستقیم این حجم تلاش لازم نیست و فقط
+# باعث می‌شود خطای واقعی دیرتر دیده شود.
+if PROXY:
+    PROXY_RETRIES = 10     # تعداد تلاش مجدد برای هر درخواست
+    PROXY_BACKOFF = 0.8    # ضریب فاصله بین تلاش‌ها
+    PROXY_BACKOFF_MAX = 5  # سقف فاصله بین تلاش‌ها (ثانیه)
+else:
+    PROXY_RETRIES = 3
+    PROXY_BACKOFF = 0.5
+    PROXY_BACKOFF_MAX = 3
 # ================================================
 
 logging.basicConfig(
@@ -119,9 +146,9 @@ def setup_network():
         # روی تونل) همه درخواست‌ها شکست می‌خورند حتی وقتی دسترسی مستقیم داریم.
         for var in ('HTTP_PROXY', 'HTTPS_PROXY', 'http_proxy', 'https_proxy', 'ALL_PROXY', 'all_proxy'):
             if os.environ.pop(var, None):
-                log.info("پروکسی محیطی %s نادیده گرفته شد (PROXY=None)", var)
+                log.info("پروکسی محیطی %s نادیده گرفته شد (اتصال مستقیم)", var)
         apihelper.proxy = {}
-        log.info("اتصال: مستقیم (بدون پروکسی)")
+        log.info("اتصال: مستقیم (سرور لینوکسی معمولی)")
     elif PROXY == 'env':
         log.info("اتصال: از پروکسی متغیرهای محیطی")
     else:
@@ -264,6 +291,7 @@ LIST_TITLE = "📋 *لیست کالاها و قیمت فعلی:*\n\n👇 برا�
 # این متن‌ها نباید با ورودی قیمت اشتباه گرفته شوند.
 
 BTN_UPDATE = '📝 تغییر قیمت'
+BTN_SYNC = '🔄 آپدیت قیمت‌ها از API'
 BTN_PUBLISH = '🖼 انتشار پوستر'
 BTN_PREVIEW = '👁 پیش‌نمایش'
 BTN_HELP = '❓ راهنما'
@@ -274,7 +302,7 @@ BTN_CONFIRM = '✅ تایید و انتشار'
 
 # دکمه‌هایی که کار ناوبری می‌کنند (همه‌شان جز «ناموجود» که یک مقدار است).
 NAV_BUTTONS = frozenset({
-    BTN_UPDATE, BTN_PUBLISH, BTN_PREVIEW, BTN_HELP,
+    BTN_UPDATE, BTN_SYNC, BTN_PUBLISH, BTN_PREVIEW, BTN_HELP,
     BTN_BACK, BTN_CANCEL, BTN_CONFIRM,
 })
 
@@ -285,8 +313,8 @@ MENU_PUBLISH = 'publish'
 
 # کیبورد هر منو فقط گزینه‌های معنادار همان مرحله را نشان می‌دهد.
 MENU_ROWS = {
-    MENU_MAIN: ([BTN_UPDATE, BTN_PUBLISH], [BTN_PREVIEW, BTN_HELP]),
-    MENU_ITEMS: ([BTN_PREVIEW, BTN_PUBLISH], [BTN_BACK]),
+    MENU_MAIN: ([BTN_SYNC], [BTN_UPDATE, BTN_PUBLISH], [BTN_PREVIEW, BTN_HELP]),
+    MENU_ITEMS: ([BTN_SYNC], [BTN_PREVIEW, BTN_PUBLISH], [BTN_BACK]),
     MENU_PRICE: ([BTN_UNAVAILABLE], [BTN_BACK, BTN_CANCEL]),
     MENU_PUBLISH: ([BTN_CONFIRM], [BTN_PREVIEW, BTN_BACK]),
 }
@@ -308,7 +336,8 @@ ITEMS_TITLE = "📝 *تغییر قیمت*"
 
 HELP_TITLE = (
     "❓ *راهنما*\n\n"
-    f"🔹 «{BTN_UPDATE}» — دیدن لیست کالاها و ویرایش قیمت\n"
+    f"🔹 «{BTN_SYNC}» — گرفتن قیمت‌های تازه از API و بروزرسانی خودکار\n"
+    f"🔹 «{BTN_UPDATE}» — دیدن لیست کالاها و ویرایش دستی قیمت\n"
     f"🔹 «{BTN_PREVIEW}» — ساخت پوستر و دیدنش فقط در همین چت\n"
     f"🔹 «{BTN_PUBLISH}» — ساخت پوستر و انتشار در کانال\n"
     f"🔹 «{BTN_BACK}» — یک پله برگشتن به منوی قبلی\n\n"
@@ -326,6 +355,7 @@ HELP_TITLE = (
 # و توضیح ۱ تا ۲۵۶ نویسه.
 BOT_COMMANDS = (
     ('start', '🏠 منوی اصلی'),
+    ('sync', '🔄 آپدیت قیمت‌ها از API'),
     ('update', '📝 تغییر قیمت کالاها'),
     ('preview', '👁 پیش‌نمایش پوستر (فقط برای خودم)'),
     ('publish', '🖼 انتشار پوستر در کانال'),
@@ -488,6 +518,69 @@ def go_back(chat_id):
         show_main_menu(chat_id)
 
 
+def _api_proxies():
+    """پروکسی مناسب برای درخواست‌های prices_api، هماهنگ با تنظیم PROXY ربات.
+
+    روی PythonAnywhere همه ترافیک باید از پروکسی رد شود، پس اگر ربات پروکسی
+    دارد، درخواست API هم باید از همان رد شود.
+    """
+    if PROXY and PROXY != 'env':
+        return {'http': PROXY, 'https': PROXY}
+    return None  # 'env' و None: بگذار requests خودش از محیط بردارد
+
+
+def sync_prices_from_api(chat_id):
+    """قیمت‌ها را از API حسابفا می‌گیرد و فایل را بروز می‌کند."""
+    bot.clear_step_handler_by_chat_id(chat_id)
+    msg = bot.send_message(chat_id, "⏳ در حال گرفتن قیمت‌ها از API...")
+
+    try:
+        summary = prices_api.update_prices_from_api(proxies=_api_proxies())
+    except Exception as e:
+        log.exception("خطا در بروزرسانی قیمت‌ها از API")
+        bot.edit_message_text(
+            f"❌ بروزرسانی از API ناموفق بود:\n{e}",
+            chat_id=chat_id,
+            message_id=msg.message_id,
+        )
+        return
+
+    lines = [
+        "✅ *بروزرسانی از API انجام شد.*",
+        "",
+        f"📊 کل کالاها: {summary['total']}",
+        f"🔄 تغییر قیمت: {len(summary['updated'])}",
+        f"➡️ بدون تغییر: {len(summary['unchanged'])}",
+    ]
+    if summary['no_code']:
+        lines.append(f"⚠️ بدون کد (دستی بمانند): {len(summary['no_code'])}")
+    if summary['not_in_api']:
+        lines.append(f"⚠️ در API نبودند: {len(summary['not_in_api'])}")
+
+    # فهرست تغییرها؛ برای پرهیز از پیام بیش‌ازحد بلند، سقف می‌گذاریم.
+    if summary['updated']:
+        lines.append("")
+        lines.append("*تغییرها:*")
+        shown = summary['updated'][:30]
+        for name, old, new in shown:
+            lines.append(f"• {name}: {old} ← {new}")
+        extra = len(summary['updated']) - len(shown)
+        if extra > 0:
+            lines.append(f"… و {extra} مورد دیگر")
+
+    bot.edit_message_text(
+        '\n'.join(lines),
+        chat_id=chat_id,
+        message_id=msg.message_id,
+        parse_mode='Markdown',
+    )
+
+    # اگر ادمین داخل لیست کالاها بود، لیست قیمت‌های قدیمی را نشان می‌داد؛
+    # با قیمت‌های تازه دوباره فرستاده می‌شود.
+    if summary['updated'] and get_menu(chat_id) == MENU_ITEMS:
+        show_items_menu(chat_id)
+
+
 def send_preview(chat_id):
     """پوستر را می‌سازد و فقط در همین چت می‌فرستد (به کانال نمی‌رود)."""
     msg = bot.send_message(chat_id, "⏳ در حال ساخت پیش‌نمایش...")
@@ -574,6 +667,8 @@ def route_button(message):
 
     if text == BTN_UPDATE:
         show_items_menu(chat_id, page=0)
+    elif text == BTN_SYNC:
+        sync_prices_from_api(chat_id)
     elif text == BTN_PUBLISH:
         show_publish_menu(chat_id)
     elif text == BTN_PREVIEW:
@@ -595,6 +690,7 @@ def route_button(message):
 COMMAND_ACTIONS = {
     'start': show_welcome,
     'help': show_help,
+    'sync': sync_prices_from_api,
     'update': lambda chat_id: show_items_menu(chat_id, page=0),
     'preview': send_preview,
     'publish': show_publish_menu,
@@ -655,6 +751,12 @@ def help_command(message):
 @admin_only
 def cancel_command(message):
     COMMAND_ACTIONS['cancel'](message.chat.id)
+
+
+@bot.message_handler(commands=['sync'])
+@admin_only
+def sync_command(message):
+    COMMAND_ACTIONS['sync'](message.chat.id)
 
 
 # ---- دکمه‌های کیبورد پایین صفحه ----
@@ -913,7 +1015,13 @@ if __name__ == "__main__":
     telebot.logger.propagate = False
 
     if not check_connection():
+        direct = PROXY is None
         log.error("❌ اتصال به تلگرام برقرار نشد. ربات اجرا نمی‌شود.")
+        if direct:
+            log.error(
+                "اتصال مستقیم فعال است. اگر روی PythonAnywhere هستید، "
+                "متغیر محیطی BOT_PROXY=http://proxy.server:3128 را بگذارید."
+            )
         raise SystemExit(1)
 
     log.info("🤖 ربات با موفقیت روشن شد...")
