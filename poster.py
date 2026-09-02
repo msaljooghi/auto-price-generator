@@ -88,6 +88,7 @@ CHROME_UNIX_PATHS = (
     '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome',
     '/usr/bin/google-chrome-stable', '/snap/bin/chromium',
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome',
 )
 
 CHROME_WINDOWS_SUFFIXES = (
